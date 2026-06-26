@@ -9,6 +9,7 @@ keywords = ["agents", "ai", "pentesting", "security", "deepagents"]
 dependencies = [
     # Core SDK — workspace sibling
     "deepagents>=0.6.11",
+    "langchain-mcp-adapters>=0.3.0",
     # Model providers
     "langchain-openai>=0.3.0",
     "langchain-anthropic>=0.3.0",

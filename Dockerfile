@@ -92,7 +92,7 @@ RUN python3 -m venv /app/venv --system-site-packages
 ENV PATH="/app/venv/bin:$PATH"
 
 RUN pip install --no-cache-dir --upgrade pip && \
-    pip install --no-cache-dir pydantic Pillow
+    pip install --no-cache-dir pydantic Pillow httpx fastapi "uvicorn[standard]"
 
 # ── Layer 6: Burp Suite Professional ─────────────────────────────────────────
 # Copy from host path: libs/pentest/burpsuite-professional/
@@ -145,6 +145,41 @@ RUN ARCH=$(dpkg --print-architecture) && \
 # Pre-update nuclei templates (baked in; agents can re-update at runtime)
 RUN nuclei -update-templates -silent || true
 
+# ── Layer 9: Stealth browser automation ──────────────────────────────────────
+# Lets agents log into modern JS web apps (SPAs, client-side crypto, JS-computed
+# CSRF/nonce tokens) behind bot-detection (Akamai / Cloudflare / DataDome),
+# capture the authenticated session, and bridge it to the HTTP tools.
+#
+#   Default engine : Patchright (undetected Playwright) + its patched Chromium.
+#                    `--with-deps` pulls the headless-browser OS deps
+#                    (libnss3, libgbm, fonts, …) so they stay in sync with the
+#                    Chromium build.
+#   pyotp          : compute TOTP from a client-supplied TEST 2FA secret.
+#
+# Heavier escalation engines are OFF by default (image size); enable with:
+#   docker build --build-arg INSTALL_CAMOUFOX=1 ...       # anti-detect Firefox
+#   docker build --build-arg INSTALL_SELENIUMBASE=1 ...   # UC / CDP mode
+ARG INSTALL_CAMOUFOX=0
+ARG INSTALL_SELENIUMBASE=0
+
+RUN pip install --no-cache-dir pyotp==2.9.0 patchright==1.55.2 && \
+    patchright install --with-deps chromium
+
+# Optional: camoufox (anti-detect Firefox). Only installed when the ARG is set.
+RUN if [ "$INSTALL_CAMOUFOX" = "1" ]; then \
+        pip install --no-cache-dir "camoufox[geoip]==0.4.11" && \
+        python3 -m camoufox fetch; \
+    else \
+        echo "Skipping camoufox (INSTALL_CAMOUFOX=$INSTALL_CAMOUFOX)"; \
+    fi
+
+# Optional: seleniumbase (UC/CDP). Only installed when the ARG is set.
+RUN if [ "$INSTALL_SELENIUMBASE" = "1" ]; then \
+        pip install --no-cache-dir seleniumbase==4.34.10; \
+    else \
+        echo "Skipping seleniumbase (INSTALL_SELENIUMBASE=$INSTALL_SELENIUMBASE)"; \
+    fi
+
 # ── Workspace directories ─────────────────────────────────────────────────────
 # Pre-create per-agent working directories matching DockerExecBackend.make_factory()
 # agent_id values: orchestrator, recon, scanner, exploit, reporter
@@ -166,6 +201,9 @@ ENV PYTHONUNBUFFERED=1
 COPY pentest_agent/container/atspi_daemon.py  /app/atspi_daemon.py
 COPY pentest_agent/container/render_terminal.py /app/render_terminal.py
 
+# browser_driver.py  — stealth browser engine (Patchright/camoufox/seleniumbase)
+COPY pentest_agent/container/browser_driver.py  /app/browser_driver.py
+
 # Progressive-disclosure skills (SkillsMiddleware reads /app/skills/ on demand)
 # Each subdirectory is one skill: must contain SKILL.md with YAML frontmatter.
 COPY pentest_agent/container_skills/ /app/skills/
@@ -173,6 +211,14 @@ COPY pentest_agent/container_skills/ /app/skills/
 # ── Entrypoint ────────────────────────────────────────────────────────────────
 COPY docker-entrypoint.sh /app/docker-entrypoint.sh
 RUN sed -i 's/\r$//' /app/docker-entrypoint.sh && chmod +x /app/docker-entrypoint.sh
+
+# ── Burp TCP relay bridge ───────────────────────────────────────────────────────
+# Kept as the LAST COPY layer on purpose: it's a tiny stdlib-only script with no
+# dependencies, so placing it here means editing it never invalidates the cache
+# of any layer above. Re-exposes Burp's loopback ports (9876/9877/9878) on
+# 0.0.0.0 (19876/19877/19878) so they can be published with -p and reached from
+# the host / LangChain MCP client.
+COPY pentest_agent/container/port_forwarder.py /app/port_forwarder.py
 
 WORKDIR /workspace
 ENTRYPOINT ["/app/docker-entrypoint.sh"]

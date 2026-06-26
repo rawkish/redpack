@@ -185,12 +185,23 @@ echo "AT-SPI daemon PID: $ATSPI_DAEMON_PID"
 # Give the daemon a moment to create its pipes and do the initial tree pre-warm
 sleep 3
 
+# ── Burp TCP relay bridge ──────────────────────────────────────────────────────
+# Burp/BurpMCP-Ultra bind to 127.0.0.1 inside the container, which Docker port
+# publishing cannot reach. This relay re-exposes those loopback ports on
+# 0.0.0.0 (19876->9876, 19877->9877, 19878->9878) so they can be published and
+# reached from the host / LangChain MCP client. Override with BURP_RELAY_MAP.
+echo "=== Starting Burp TCP relay bridge ==="
+python3 /app/port_forwarder.py &
+BURP_RELAY_PID=$!
+echo "Burp relay PID: $BURP_RELAY_PID"
+
 # ── Container ready ───────────────────────────────────────────────────────────
 echo ""
 echo "=== Pentest sandbox ready ==="
-echo "    Burp Suite PID : $BURP_PID"
-echo "    AT-SPI daemon  : $ATSPI_DAEMON_PID"
-echo "    VNC            : localhost:5900 (no password)"
+echo "    Burp Suite PID      : $BURP_PID"
+echo "    AT-SPI daemon       : $ATSPI_DAEMON_PID"
+echo "    Burp relay bridge   : $BURP_RELAY_PID  (0.0.0.0:19876/19877/19878)"
+echo "    VNC                 : localhost:5900 (no password)"
 echo "    Workspace root : /workspace/"
 echo "    Agent dirs     : orchestrator/ recon/ scanner/ exploit/ reporter/"
 echo "    Commands arrive via: docker exec <container> bash -c '<cmd>'"

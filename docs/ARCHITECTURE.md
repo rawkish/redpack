@@ -178,6 +178,17 @@ catch-all deny, peers are readable. Current peer graph:
 So every downstream agent can already read recon's full output. The job of the
 prompts is to make sure they **do**.
 
+> **Known limitation — `execute` bypasses these rules.** The filesystem
+> permissions (`deny /workspace/*/**`) are enforced **only by the file tools**
+> (read/write/edit/ls/grep/glob). The `execute` tool runs an arbitrary shell in
+> the **single shared** sandbox container, so any agent can `cat
+> /workspace/scanner/findings.json` regardless of the deny rules. This is an
+> accepted property of the shared-container model: the permissions express
+> *intended* boundaries and shape agent behaviour — they are **not** a hard
+> security sandbox between agents. True isolation would require a container per
+> agent (or a command/path allowlist wrapping `execute`), which is out of scope
+> for the current design.
+
 ### 5.3 The rules we enforce (conventions — keep these true)
 
 - **Pass PATHS, never paraphrases.** The orchestrator's `task` description must
@@ -340,6 +351,35 @@ retrievable files, and a periodic **memory→skill consolidation** so a lesson s
 repeatedly graduates into the relevant skill's `references/` — the loop that makes
 the KB compound over time.
 
+### 8.1 Proposal — Store-scoped, bounded memory (researched, NOT yet implemented)
+
+Two issues with the current setup: (1) `AGENTS.md` is **volume-coupled** to the
+sandbox container rather than scoped through a LangGraph Store, and (2) it grows
+**unbounded** (every engagement appends, nothing prunes).
+
+The deepagents-idiomatic fix (see `docs/deepagents/memory.mdx`) is to route the
+memory path to a `StoreBackend` via a `CompositeBackend`, keeping the existing
+`DockerExecBackend` as the default route:
+
+```python
+backend = CompositeBackend(
+    default=DockerExecBackend(container),          # /workspace/** as today
+    routes={"/memories/": StoreBackend(            # cross-thread, namespaced
+        namespace=lambda rt: (engagement_or_assistant_id,),
+    )},
+)
+# create_deep_agent(..., backend=backend, store=<persistent store>, memory=["/memories/AGENTS.md"])
+```
+
+This makes memory Store-scoped (namespaced by engagement/agent, decoupled from
+the container volume). For **bounded growth**, the doc's pattern is a background
+**consolidation agent** on a cron that merges/prunes; self-hosted (no LangSmith
+platform), the pragmatic equivalent is a size-capped, per-topic memory plus a
+consolidation pass triggered after each engagement via the existing scheduler.
+Requires adding a persistent `store=` to `create_deep_agent` (it currently uses
+only a checkpointer). **Deferred pending decision** — captured here so it isn't
+lost.
+
 ---
 
 ## 9. How to extend
@@ -365,10 +405,22 @@ frontmatter, `name` matching its directory, and `description` ≤ 1024 chars.
 
 ## 10. Current status & roadmap
 
-**Done (web breadth pass):** 34 skills total — `web/` (web-index + 24 vuln classes,
-14 `references/` files on the deepest), `recon/` (3), `tool/` (4), `report/` (2).
-Skill sources wired into all four agents. Sub-agent communication protocol fixed
-(§5). KB plan + this doc written.
+**Done (web breadth pass + tool reconciliation):** 40 skills total —
+`web/` (27: web-index + 24 vuln classes + `web-waf-evasion`, `web-captcha`;
+14 `references/` files on the deepest), `recon/` (4: subdomains, cloud,
+web-discovery, ports-services), `tool/` (7: burp, sqlmap, ffuf, nuclei, interactsh,
+deserialization, auth-session), `report/` (2). Skills reconciled to the installed
+toolset (dalfox, commix, SSTImap, graphw00f/clairvoyance, xnLinkFinder, gau,
+trufflehog+gitleaks, interactsh, ysoserial/phpggc, subzy, gowitness, naabu/testssl,
+stealth browser via `tool-auth-session`) and the Burp extension catalogue
+(`tool-burp`). Skill sources wired into all four agents. Sub-agent communication
+protocol fixed (§5). KB plan + this doc written.
+
+> Infra note (owned outside the KB): the sandbox image must ship the finalized
+> toolset + SecLists/resolvers + the Burp extensions (Autorize, Turbo Intruder,
+> Param Miner, HTTP Request Smuggler, InQL, JWT Editor, Hackvertor, Logger++, …)
+> with Jython/JRuby configured, plus the `browser_session` stealth tool
+> (patchright/pyotp). Skills assume these are present.
 
 **Roadmap** (KB plan §8): 2) round out `recon/`+`tool/`+`report/` · 3) `api/` (OWASP
 API Top 10) · 4) memory restructure + memory→skill loop · 5) `net/` + ATT&CK

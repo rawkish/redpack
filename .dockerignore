@@ -1,0 +1,26 @@
+# Keep the Docker build context lean. Everything here is excluded from the
+# context sent to the daemon on every build. Vendored resources that ARE
+# COPY'd in (burpsuite-professional/, resources/) are deliberately NOT listed.
+
+.git
+.gitignore
+.venv
+__pycache__
+**/__pycache__
+*.pyc
+*.pyo
+
+# Runtime / local state
+workspace
+*.db
+*.db-shm
+*.db-wal
+*.log
+.env
+
+# Docs (not needed in the image; container_skills/*.md ARE kept — they're copied in)
+docs
+
+# The fetch recipe is committed but not needed inside the image
+resources/fetch.sh
+resources/fetch.ps1

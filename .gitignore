@@ -9,6 +9,15 @@ workspace/*
 !workspace/.java/
 !workspace/.java/**
 
+# Vendored pentest resources (populated by resources/fetch.sh|ps1 — large,
+# downloaded once and COPY'd into the image). Keep the fetch scripts; ignore
+# the downloaded artefacts + the memory store DB.
+resources/*
+!resources/fetch.sh
+!resources/fetch.ps1
+pentest_memory.db
+pentest_memory.db-*
+
 
 # C extensions
 *.so

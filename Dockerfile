@@ -180,15 +180,101 @@ RUN if [ "$INSTALL_SELENIUMBASE" = "1" ]; then \
         echo "Skipping seleniumbase (INSTALL_SELENIUMBASE=$INSTALL_SELENIUMBASE)"; \
     fi
 
+# ── Layer 10: Extended tooling (apt + pip + git) ─────────────────────────────
+# Tools that install cleanly from package managers (small, dependency-managed,
+# cache well). The vendored single-binaries arrive via COPY in Layer 11.
+RUN apt-get update && apt-get install -y --no-install-recommends \
+        hydra \
+        john \
+        libpcap0.8 \
+        ruby \
+        ruby-dev \
+        php-cli \
+    && rm -rf /var/lib/apt/lists/*
+
+# Python tooling (into the existing /app/venv on PATH).
+# xnLinkFinder = JS URL/param extraction (jsluice alternative; jsluice ships no
+# binary and would need a Go toolchain). clairvoyance = GraphQL schema recovery.
+RUN pip install --no-cache-dir \
+        arjun \
+        git-dumper \
+        dnsgen \
+        wafw00f \
+        clairvoyance \
+        xnLinkFinder \
+    && true
+
+# WPScan (Ruby gem; needs ruby-dev + build-essential from earlier layers).
+RUN gem install --no-document wpscan || echo "wpscan gem install failed (non-fatal)"
+
+# Git-based script tools → /opt, symlinked onto PATH.
+RUN set -eux; \
+    git clone --depth 1 https://github.com/drwetter/testssl.sh /opt/testssl.sh && \
+        ln -sf /opt/testssl.sh/testssl.sh /usr/local/bin/testssl.sh; \
+    git clone --depth 1 https://github.com/commixproject/commix /opt/commix && \
+        ln -sf /opt/commix/commix.py /usr/local/bin/commix; \
+    git clone --depth 1 https://github.com/ticarpi/jwt_tool /opt/jwt_tool && \
+        ln -sf /opt/jwt_tool/jwt_tool.py /usr/local/bin/jwt_tool; \
+    git clone --depth 1 https://github.com/vladko312/SSTImap /opt/SSTImap && \
+        ln -sf /opt/SSTImap/sstimap.py /usr/local/bin/sstimap; \
+    git clone --depth 1 https://github.com/initstring/cloud_enum /opt/cloud_enum && \
+        ln -sf /opt/cloud_enum/cloud_enum.py /usr/local/bin/cloud_enum; \
+    git clone --depth 1 https://github.com/ambionics/phpggc /opt/phpggc && \
+        ln -sf /opt/phpggc/phpggc /usr/local/bin/phpggc; \
+    git clone --depth 1 https://github.com/dolevf/graphw00f /opt/graphw00f && \
+        ln -sf /opt/graphw00f/main.py /usr/local/bin/graphw00f
+RUN pip install --no-cache-dir \
+        termcolor cprint pycryptodomex requests \
+        -r /opt/SSTImap/requirements.txt \
+        -r /opt/cloud_enum/requirements.txt 2>/dev/null || true
+
+# Custom nuclei templates dir (the official/community set is already pulled by
+# `nuclei -update-templates`; this is for templates YOU author).
+RUN mkdir -p /app/nuclei-custom-templates
+
+# Optional: offline Exploit-DB + searchsploit (~2 GB) — for version/service →
+# public-exploit lookup (network/red-team). OFF by default; enable with:
+#   docker build --build-arg INSTALL_EXPLOITDB=1 ...
+ARG INSTALL_EXPLOITDB=0
+RUN if [ "$INSTALL_EXPLOITDB" = "1" ]; then \
+        git clone --depth 1 https://gitlab.com/exploit-database/exploitdb /opt/exploitdb && \
+        ln -sf /opt/exploitdb/searchsploit /usr/local/bin/searchsploit; \
+    else \
+        echo "Skipping Exploit-DB (INSTALL_EXPLOITDB=$INSTALL_EXPLOITDB)"; \
+    fi
+
+# ── Layer 11: Vendored resources (COPY from build context) ───────────────────
+# Populated once by resources/fetch.sh|ps1 (gitignored). Mirrors how Burp is
+# vendored — no re-download at build time.
+#   * SecLists (full)  → /usr/share/seclists
+#   * resolvers.txt    → /usr/share/seclists/resolvers.txt
+#   * release binaries → /usr/local/bin
+COPY resources/seclists.tar.gz /tmp/seclists.tar.gz
+RUN mkdir -p /usr/share/seclists && \
+    tar -xzf /tmp/seclists.tar.gz -C /usr/share/seclists --strip-components=1 && \
+    rm /tmp/seclists.tar.gz && \
+    ln -sf /usr/share/seclists /usr/share/wordlists/seclists 2>/dev/null || \
+        (mkdir -p /usr/share/wordlists && ln -sf /usr/share/seclists /usr/share/wordlists/seclists)
+COPY resources/resolvers.txt /usr/share/seclists/resolvers.txt
+COPY resources/bin/ /usr/local/bin/
+RUN chmod +x /usr/local/bin/* 2>/dev/null || true
+
+# ysoserial (Java deserialization gadget chains) — vendored uberjar + a wrapper
+# so agents call `ysoserial <gadget> <cmd>` (runs on the bundled JDK 21).
+COPY resources/ysoserial-all.jar /opt/ysoserial-all.jar
+RUN printf '#!/bin/sh\nexec java -jar /opt/ysoserial-all.jar "$@"\n' > /usr/local/bin/ysoserial && \
+    chmod +x /usr/local/bin/ysoserial
+
 # ── Workspace directories ─────────────────────────────────────────────────────
-# Pre-create per-agent working directories matching DockerExecBackend.make_factory()
-# agent_id values: orchestrator, recon, scanner, exploit, reporter
+# Pre-create per-agent working directories.
+# agent_id values: orchestrator, recon, scanner, exploit, burp-poc, reporter
 RUN mkdir -p \
         /workspace/memory \
         /workspace/orchestrator \
         /workspace/recon \
         /workspace/scanner \
         /workspace/exploit \
+        /workspace/burp-poc \
         /workspace/reporter
 
 # ── Environment ───────────────────────────────────────────────────────────────

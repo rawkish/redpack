@@ -411,7 +411,7 @@ frontmatter, `name` matching its directory, and `description` ≤ 1024 chars.
 web-discovery, ports-services), `tool/` (7: burp, sqlmap, ffuf, nuclei, interactsh,
 deserialization, auth-session), `report/` (2). Skills reconciled to the installed
 toolset (dalfox, commix, SSTImap, graphw00f/clairvoyance, xnLinkFinder, gau,
-trufflehog+gitleaks, interactsh, ysoserial/phpggc, subzy, gowitness, naabu/testssl,
+trufflehog+gitleaks, interactsh, ysoserial/phpggc, gowitness, naabu/testssl,
 stealth browser via `tool-auth-session`) and the Burp extension catalogue
 (`tool-burp`). Skill sources wired into all four agents. Sub-agent communication
 protocol fixed (§5). KB plan + this doc written.

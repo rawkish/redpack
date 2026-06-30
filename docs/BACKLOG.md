@@ -6,7 +6,7 @@ remaining KB roadmap. Skills are written; these make them actually run.
 ## 1. Sandbox image — CLI tools (finalized set)
 
 Recon/DNS: `nmap` `naabu` `subfinder` `dnsx` `dnsgen` `dnsutils` `gau` `httpx`
-`katana` `gowitness` `cloud_enum` `subzy`
+`katana` `gowitness` `cloud_enum`  (subdomain takeover via nuclei `-tags takeover`)
 Content/params: `ffuf` `feroxbuster` `arjun` `xnLinkFinder`
 Vuln: `nuclei` `nikto` `sqlmap` `dalfox` `commix` `sstimap` `jwt_tool` `wpscan`
 `graphw00f` `clairvoyance` `wafw00f` `testssl.sh` `git-dumper`
@@ -46,14 +46,34 @@ Mapping per skill: see `tool-burp`.
 ## 5. KB roadmap (skills still to build)
 
 - [ ] `api/` group — OWASP API Top 10 (REST/GraphQL/gRPC, OpenAPI import)
-- [ ] `op-stealth-and-rate` — pacing/jitter/IP-rotation (avoid getting blocked)
-- [ ] recon depth — `recon-osint`, `recon-js-analysis`, `recon-tech-cve`
+- [x] `op-stealth-and-rate` — built + wired into recon/scanner/exploit playbooks (standing rule)
+- [x] `recon-js-analysis` — built (current tools only: katana/gau/xnLinkFinder/trufflehog/gitleaks + python source-map recovery)
+- [ ] recon depth (remaining) — `recon-osint` (needs API keys+egress), `recon-tech-cve` (add searchsploit)
 - [ ] reporting — `report-evidence`, `report-retest`, `report-templates`
 - [ ] methodology — `meth-pre-engagement` (scope/RoE/authorization), cleanup
 - [ ] `net/` (AD/Kerberos/SMB-relay/pivot/priv-esc) — the red-team turn
 - [ ] `mobile/` (Frida/objection/MobSF, MASVS)
 - [ ] memory restructure + memory→skill consolidation (KB plan §7)
 - [ ] **depth passes** — enrich `references/` from specialized repos (KB plan §8)
+
+## 5b. Architecture — next iteration (under review)
+
+- [ ] **Hybrid plan-and-execute** (evaluated, deferred). Replace the monolithic
+  exploit phase with: (a) keep batch automated sweep as a safety net; (b) a
+  **planner** that turns recon+scan output into a *prioritized, capped* test-case
+  queue, walking web-index/WSTG as a mandatory coverage checklist; (c) a generic
+  **tester** sub-agent (one definition, dispatched per case) executing one scoped
+  case each under a **global rate/concurrency budget** (small batches / shared Burp
+  proxy chokepoint); (d) a holistic/chain pass + aggregate/dedup → report.
+  - Wins: rabbit-hole containment is *structural* (small scoped units), coverage
+    is an explicit auditable artifact, blurry scanner/exploit seam dissolves.
+  - Open flaws to solve before adopting: planner coverage = single point of failure
+    (mitigate with WSTG checklist + keep batch sweep); combinatorial explosion
+    (cap/prioritize the queue); shared rate-limit vs isolated-agent coordination
+    (route all through one proxy); cross-cutting/chain bugs (explicit chain cases +
+    final pass); don't atomize efficient batch tools (nuclei/nikto stay batch).
+  - Interim: the 3 prompt-level fixes (seam, observations hand-off, budgets) are
+    done and reusable in this architecture.
 
 ## 6. RoE notes (carry into engagements)
 

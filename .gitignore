@@ -16,8 +16,8 @@ resources/*
 !resources/fetch.sh
 !resources/fetch.ps1
 pentest_memory.db
-pentest_memory.db-*
-
+pentest_sessions.db
+pentest_sessions.db-*
 
 # C extensions
 *.so

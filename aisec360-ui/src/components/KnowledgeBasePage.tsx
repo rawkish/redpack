@@ -401,10 +401,10 @@ export default function KnowledgeBasePage() {
                   setSearch("");
                 }}
                 className={cn(
-                  "w-full flex items-center justify-between px-3 py-2 rounded-lg text-xs transition-all border",
+                  "w-full flex items-center justify-between px-3 py-2 rounded-lg text-xs transition-all",
                   selectedCat === cat
-                    ? "bg-brand-500/10 text-brand-400 border-brand-500/25"
-                    : "text-[#666] hover:text-[#999] hover:bg-white/[0.03] border-transparent"
+                    ? "bg-[#1c1c1c] text-white"
+                    : "text-[#666] hover:text-[#999] hover:bg-white/[0.03]"
                 )}
               >
                 <div className="flex items-center gap-2">
@@ -412,7 +412,7 @@ export default function KnowledgeBasePage() {
                   <span>{CAT_LABEL[cat] || cat}</span>
                 </div>
                 <span className={cn(
-                  "text-[10px] font-bold px-1.5 py-0.5 rounded-full",
+                  "text-[10px] font-bold px-1.5 py-0.5 rounded-md",
                   selectedCat === cat ? "bg-brand-500/20 text-brand-400" : "bg-white/[0.06] text-[#555]"
                 )}>
                   {count}
@@ -462,7 +462,7 @@ export default function KnowledgeBasePage() {
           </div>
           <button
             onClick={handleOpenAddModal}
-            className="flex items-center gap-2 px-4 py-2 rounded-xl bg-brand-500/10 border border-brand-500/25 text-brand-400 text-xs font-semibold hover:bg-brand-500/20 transition-all shadow-glow-sm"
+            className="flex items-center gap-2 px-3 py-1.5 rounded-lg bg-[#1c1c1c] hover:bg-[#222] text-brand-400 text-xs font-semibold transition-all"
           >
             <Plus className="w-4 h-4" />
             Add Entry
@@ -476,8 +476,8 @@ export default function KnowledgeBasePage() {
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             placeholder="Search skills by name, ID or description..."
-            className="w-full pl-10 pr-4 py-2.5 rounded-xl bg-[#131313] border border-white/[0.07] text-xs text-[#ccc]
-              placeholder:text-[#444] focus:outline-none focus:border-brand-500/40 focus:bg-white/[0.03] transition-all"
+            className="w-full pl-10 pr-4 py-2.5 rounded-lg bg-surface text-xs text-[#ccc]
+              placeholder:text-[#444] focus:outline-none focus:bg-[#1c1c1c] transition-all"
           />
         </div>
 
@@ -517,10 +517,10 @@ export default function KnowledgeBasePage() {
                     }}
                     onClick={() => handleSkillClick(s)}
                     className={cn(
-                      "w-full px-4 py-3 rounded-xl bg-[#161616] border transition-all duration-200 cursor-pointer flex items-center justify-between gap-4 group",
+                      "w-full px-4 py-3 rounded-lg bg-transparent border-l-2 border-transparent transition-all duration-200 cursor-pointer flex items-center justify-between gap-4 group",
                       isActive
-                        ? "border-brand-500/40 bg-brand-500/5 shadow-glow-sm"
-                        : "border-white/[0.07] hover:border-white/[0.12] hover:bg-[#1a1a1a]"
+                        ? "bg-[#161616] border-brand-500 rounded-l-none"
+                        : "hover:bg-[#161616]"
                     )}
                   >
                     <div className="flex items-center gap-3 min-w-0 flex-1">
@@ -535,7 +535,6 @@ export default function KnowledgeBasePage() {
                           <h3 className="text-xs font-bold text-white group-hover:text-brand-400 transition-colors">
                             {displayName(s.skill_dir)}
                           </h3>
-                          <span className="text-[10px] text-[#444] font-mono">({s.skill_dir})</span>
                         </div>
                         <p className="text-[11px] text-[#555] leading-relaxed truncate mt-0.5">
                           {s.description}
@@ -543,18 +542,12 @@ export default function KnowledgeBasePage() {
                       </div>
                     </div>
 
-                    <div className="flex items-center gap-3 flex-none">
+                    <div className="flex items-center gap-2 flex-none">
                       {s.has_references && (
-                        <span className="text-[9px] font-bold px-1.5 py-0.5 rounded bg-brand-500/10 text-brand-400 border border-brand-500/20">
-                          📁 refs
+                        <span className="text-[10px] text-brand-400" title="Has references">
+                          📁
                         </span>
                       )}
-                      <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-white/[0.05] border border-white/[0.07] text-[#555] uppercase">
-                        {s.category}
-                      </span>
-                      <span className="text-[9px] text-[#444] hidden sm:inline">
-                        {s.updated_at ? new Date(s.updated_at).toLocaleDateString() : "—"}
-                      </span>
                     </div>
                   </motion.div>
                 );

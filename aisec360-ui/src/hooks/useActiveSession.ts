@@ -5,7 +5,7 @@ import {
   getHistory, getTodos, getFiles, stopSession, submitHITL, getFileUrl, getFindings
 } from "@/lib/api";
 import {
-  agentToPhase, uniqueId, filePrettyPath, fileExtension
+  agentToPhase, uniqueId
 } from "@/lib/utils";
 import type {
   Session, TimelineItem, AgentMessage, ToolCall, PhaseChange, UserPrompt,
@@ -13,29 +13,6 @@ import type {
 } from "@/types";
 
 const EMPTY_TOKENS: TokenStats = { input: 0, output: 0, cache_read: 0, cache_write: 0 };
-
-function parseSeverity(text: string): Finding["severity"] {
-  const t = text.toUpperCase();
-  if (t.includes("CRITICAL")) return "Critical";
-  if (t.includes("HIGH"))     return "High";
-  if (t.includes("MEDIUM"))   return "Medium";
-  if (t.includes("LOW"))      return "Low";
-  return "Info";
-}
-
-function fileToFinding(path: string, sessionId: string): Finding | null {
-  const ext  = fileExtension(path);
-  const name = filePrettyPath(path);
-  if (!["md", "html", "txt", "json"].includes(ext)) return null;
-  const sev = parseSeverity(name);
-  return {
-    id:       uniqueId(),
-    title:    name.replace(/\.(md|html|txt|json)$/i, "").replace(/[-_]/g, " "),
-    severity: sev,
-    url:      undefined,
-    filePath: path,
-  };
-}
 
 export function useActiveSession(onSessionUpdate?: () => void) {
   const [session,      setSession]      = useState<Session | null>(null);
@@ -230,11 +207,23 @@ export function useActiveSession(onSessionUpdate?: () => void) {
         break;
       }
 
+      case "findings_update": {
+        const incoming = (d.findings || []) as Finding[];
+        console.log("findings_update event received with findings:", incoming);
+        setFindings((prev) => {
+          const map = new Map(prev.map((f) => [f.id, f]));
+          incoming.forEach((f) => {
+            map.set(f.id, f);
+          });
+          return Array.from(map.values());
+        });
+        break;
+      }
+
       case "done":
       case "end": {
         setIsLive(false);
         setSession((prev) => prev ? { ...prev, status: "done" } : prev);
-        getFindings(d.session_id as string || session?.session_id || "").then((f) => setFindings(f || [])).catch(() => {});
         onSessionUpdate?.();
         break;
       }
@@ -312,7 +301,6 @@ export function useActiveSession(onSessionUpdate?: () => void) {
     try { await stopSession(session.session_id); } catch { /* ignore */ }
     setIsLive(false);
     setSession((prev) => prev ? { ...prev, status: "stopped" } : prev);
-    getFindings(session.session_id).then((f) => setFindings(f || [])).catch(() => {});
     onSessionUpdate?.();
   }, [session, onSessionUpdate]);
 

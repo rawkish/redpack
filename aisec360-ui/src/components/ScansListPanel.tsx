@@ -4,7 +4,7 @@ import { motion, AnimatePresence } from "framer-motion";
 import {
   Plus, Search, CheckCircle2, Clock, AlertCircle, Loader2, XCircle,
 } from "lucide-react";
-import { cn, modelLabel, truncate } from "@/lib/utils";
+import { cn, modelLabel, truncate, formatRelativeTime } from "@/lib/utils";
 import type { Session, SessionStatus } from "@/types";
 
 interface Props {
@@ -42,17 +42,6 @@ function scanLabel(s: Session): string {
   return truncate(s.prompt, 40);
 }
 
-function formatScanDate(s: Session): string {
-  try {
-    const d = s.created_at ? new Date(s.created_at) : new Date();
-    return d.toLocaleString("en-GB", {
-      day: "numeric", month: "numeric", year: "numeric",
-      hour: "2-digit", minute: "2-digit", second: "2-digit",
-      hour12: false,
-    });
-  } catch { return ""; }
-}
-
 export function ScansListPanel({ sessions, loading, activeId, onSelect, onNew }: Props) {
   const [filter, setFilter] = useState<Filter>("all");
   const [query, setQuery] = useState("");
@@ -83,8 +72,8 @@ export function ScansListPanel({ sessions, loading, activeId, onSelect, onNew }:
             whileHover={{ scale: 1.05 }}
             whileTap={{ scale: 0.95 }}
             onClick={onNew}
-            className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-brand-500/10 border border-brand-500/30
-              text-brand-400 text-xs font-semibold hover:bg-brand-500/20 hover:border-brand-500/50 transition-all"
+            className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#1c1c1c] hover:bg-[#222]
+              text-brand-400 text-xs font-semibold transition-all"
           >
             <Plus className="w-3.5 h-3.5" />
             New Scan
@@ -101,8 +90,8 @@ export function ScansListPanel({ sessions, loading, activeId, onSelect, onNew }:
               className={cn(
                 "px-3 py-1.5 rounded-md text-xs font-medium transition-all",
                 filter === f.id
-                  ? "bg-brand-500/10 border border-brand-500/30 text-brand-400"
-                  : "text-[#555] hover:text-[#888] border border-transparent"
+                  ? "bg-[#1a1a1a] text-brand-400"
+                  : "text-[#555] hover:text-[#888]"
               )}
             >
               {f.label}
@@ -117,8 +106,8 @@ export function ScansListPanel({ sessions, loading, activeId, onSelect, onNew }:
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             placeholder="Search scans by name..."
-            className="w-full pl-9 pr-3 py-2 rounded-lg bg-surface border border-white/[0.07] text-xs text-[#888]
-              placeholder:text-[#444] focus:outline-none focus:border-brand-500/40 focus:bg-white/[0.03] transition-all"
+            className="w-full pl-9 pr-3 py-2 rounded-lg bg-surface text-xs text-[#888]
+              placeholder:text-[#444] focus:outline-none focus:bg-[#1c1c1c] transition-all"
           />
         </div>
       </div>
@@ -143,10 +132,10 @@ export function ScansListPanel({ sessions, loading, activeId, onSelect, onNew }:
                 transition={{ delay: i * 0.03 }}
                 onClick={() => onSelect(s)}
                 className={cn(
-                  "w-full flex items-center gap-3 px-3 py-3 mb-1.5 rounded-lg text-left transition-all duration-150 border",
+                  "w-full flex items-center gap-3 px-3 py-3 mb-1.5 rounded-lg text-left transition-all duration-150",
                   isActive
-                    ? "bg-brand-500/8 border-brand-500/30 shadow-glow-sm"
-                    : "border-transparent hover:bg-white/[0.025] hover:border-white/[0.07]"
+                    ? "bg-[#161616] border-l-2 border-brand-500 rounded-l-none"
+                    : "hover:bg-[#161616]"
                 )}
               >
                 <div className="flex-none">{STATUS_ICON[s.status]}</div>
@@ -156,9 +145,6 @@ export function ScansListPanel({ sessions, loading, activeId, onSelect, onNew }:
                     isActive ? "text-white" : "text-[#ccc]"
                   )}>
                     {scanLabel(s)}
-                  </p>
-                  <p className="text-[11px] text-[#555] mt-0.5">
-                    WEB • {formatScanDate(s)}
                   </p>
                 </div>
               </motion.button>

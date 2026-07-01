@@ -18,6 +18,7 @@ resources/*
 pentest_memory.db
 pentest_sessions.db
 pentest_sessions.db-*
+backup/*
 
 # C extensions
 *.so

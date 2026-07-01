@@ -20,12 +20,12 @@ interface Props {
 
 // ─── Phase badge ─────────────────────────────────────────────────────────────
 function PhaseBadge({ phase }: { phase: PhaseType }) {
-  const color = phaseColor(phase);
   const label = phaseLabel(phase);
+  const color = phaseColor(phase);
   return (
     <span
-      className="inline-flex items-center gap-1.5 text-[10px] font-semibold px-2 py-0.5 rounded-full border"
-      style={{ color, borderColor: `${color}40`, background: `${color}12` }}
+      className="inline-flex items-center gap-1.5 text-[10px] font-semibold px-2 py-0.5 rounded-md"
+      style={{ color, background: `${color}12` }}
     >
       <span className="w-1.5 h-1.5 rounded-full bg-current" />
       {label}
@@ -45,7 +45,7 @@ function ToolCard({ item }: { item: Extract<TimelineItem, { kind: "tool-call" }>
       layout
       initial={{ opacity: 0, y: 8 }}
       animate={{ opacity: 1, y: 0 }}
-      className="rounded-xl border border-white/[0.07] bg-[#191919] overflow-hidden"
+      className="rounded-lg bg-[#141414] overflow-hidden"
     >
       <button
         onClick={() => setExpanded(!expanded)}
@@ -118,7 +118,7 @@ function AgentBubble({ item }: { item: Extract<TimelineItem, { kind: "agent-mess
       className="flex gap-3"
     >
       <div className="flex-none w-6 h-6 rounded-full flex items-center justify-center mt-0.5"
-        style={{ background: `${color}20`, border: `1px solid ${color}40` }}>
+        style={{ background: `${color}20` }}>
         <Cpu className="w-3 h-3" style={{ color }} />
       </div>
       <div className="flex-1 min-w-0">
@@ -126,7 +126,6 @@ function AgentBubble({ item }: { item: Extract<TimelineItem, { kind: "agent-mess
           <span className="text-[11px] font-semibold" style={{ color }}>
             {phaseLabel(item.agent)}
           </span>
-          <span className="text-[10px] text-[#444]">{formatTime(item.timestamp)}</span>
           {item.streaming && (
             <motion.span
               animate={{ opacity: [1, 0, 1] }}
@@ -149,13 +148,12 @@ function UserBubble({ item }: { item: Extract<TimelineItem, { kind: "user-prompt
     <motion.div
       initial={{ opacity: 0, y: 8 }}
       animate={{ opacity: 1, y: 0 }}
-      className="rounded-xl bg-white/[0.03] border border-white/[0.07] p-4"
+      className="rounded-lg bg-[#141414] p-4"
     >
       <div className="flex items-center gap-2 mb-2">
-        <div className="w-5 h-5 rounded-full bg-brand-500/20 border border-brand-500/30 flex items-center justify-center">
+        <div className="w-5 h-5 rounded-md bg-brand-500/20 flex items-center justify-center">
           <span className="text-[9px] font-bold text-brand-400">YOU</span>
         </div>
-        <span className="text-[11px] text-[#555]">{formatTime(item.timestamp)}</span>
       </div>
       <div className="prose-dark text-sm">
         <ReactMarkdown remarkPlugins={[remarkGfm]}>{item.content}</ReactMarkdown>
@@ -249,13 +247,13 @@ export function ExecutionJourney({ items, isLive, onStop, sessionPrompt }: Props
       {/* Header */}
       <div className="flex-none flex items-center justify-between px-5 py-3 border-b border-white/[0.05]">
         <div className="flex items-center gap-2">
-          <MessageSquare className="w-4 h-4 text-brand-400" />
-          <span className="text-sm font-semibold text-white">Agent Messages &amp; Activity</span>
+          <MessageSquare className="w-3.5 h-3.5 text-brand-400" />
+          <span className="text-xs text-[#555] uppercase tracking-widest font-semibold">Agent Messages &amp; Activity</span>
           {isLive && (
             <motion.span
               animate={{ opacity: [1, 0.4, 1] }}
               transition={{ repeat: Infinity, duration: 1.5 }}
-              className="text-[10px] text-brand-400 font-semibold px-2 py-0.5 rounded-full bg-brand-500/10 border border-brand-500/20"
+              className="text-[10px] text-brand-400 font-semibold px-2 py-0.5 rounded bg-brand-500/10"
             >
               LIVE
             </motion.span>
@@ -264,7 +262,7 @@ export function ExecutionJourney({ items, isLive, onStop, sessionPrompt }: Props
         <div className="flex items-center gap-2">
           <button
             onClick={() => setShowRaw(!showRaw)}
-            className="flex items-center gap-1.5 text-xs px-2.5 py-1.5 rounded-lg border border-white/[0.05] bg-white/[0.02] text-[#777] hover:text-white hover:border-white/[0.1] hover:bg-white/[0.04] transition-all"
+            className="flex items-center gap-1.5 text-xs px-2.5 py-1.5 rounded-md bg-[#1c1c1c] text-[#777] hover:text-white hover:bg-[#222] transition-all"
           >
             {showRaw ? <Eye className="w-3.5 h-3.5 text-brand-400" /> : <EyeOff className="w-3.5 h-3.5" />}
             <span>{showRaw ? "Hide Technical Logs" : "Show Technical Logs"}</span>
@@ -272,7 +270,7 @@ export function ExecutionJourney({ items, isLive, onStop, sessionPrompt }: Props
           {isLive && (
             <button
               onClick={onStop}
-              className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold text-neon-red border border-neon-red/20 hover:bg-neon-red/10 transition-all"
+              className="flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-semibold text-neon-red bg-neon-red/10 hover:bg-neon-red/20 transition-all"
             >
               <Square className="w-3 h-3" />
               Stop

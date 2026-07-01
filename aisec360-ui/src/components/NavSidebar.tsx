@@ -45,7 +45,6 @@ export function NavSidebar({ activePage, onNavigate, dockerStatus, onDockerStart
           </div>
           <div className="leading-none">
             <p className="font-display font-bold text-sm text-white tracking-tight">AISec360</p>
-            <p className="text-[10px] text-brand-500 font-medium mt-0.5 tracking-wide">Get Mythos ready</p>
           </div>
         </div>
       </div>
@@ -64,7 +63,7 @@ export function NavSidebar({ activePage, onNavigate, dockerStatus, onDockerStart
               className={cn(
                 "w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-all duration-150 text-left",
                 active
-                  ? "bg-brand-500/10 text-brand-400 border-l-2 border-brand-500 -ml-0.5 pl-[14px]"
+                  ? "bg-[#1c1c1c] text-white"
                   : "text-[#666] hover:text-[#999] hover:bg-white/[0.04]"
               )}
             >
@@ -76,7 +75,7 @@ export function NavSidebar({ activePage, onNavigate, dockerStatus, onDockerStart
       </nav>
 
       {/* System status */}
-      <div className="px-4 py-4 border-t border-white/[0.05] bg-[#090909] flex-none">
+      <div className="px-4 py-4 flex-none">
         <div className="flex items-center gap-2 mb-3">
           <div className="relative">
             <motion.div
@@ -86,7 +85,7 @@ export function NavSidebar({ activePage, onNavigate, dockerStatus, onDockerStart
                 "w-2 h-2 rounded-full",
                 ready    ? "bg-brand-500" :
                 starting ? "bg-neon-amber" :
-                           "bg-[#444]"
+                "bg-[#444]"
               )}
             />
             {ready && (
@@ -97,7 +96,7 @@ export function NavSidebar({ activePage, onNavigate, dockerStatus, onDockerStart
             "text-[10px] font-bold tracking-wide uppercase",
             ready    ? "text-brand-400" :
             starting ? "text-neon-amber" :
-                       "text-[#555]"
+            "text-[#555]"
           )}>
             {ready ? "Sandbox Online" : starting ? "Starting System..." : "Sandbox Offline"}
           </span>
@@ -107,12 +106,12 @@ export function NavSidebar({ activePage, onNavigate, dockerStatus, onDockerStart
           disabled={dockerLoading || starting}
           onClick={ready ? onDockerStop : onDockerStart}
           className={cn(
-            "w-full py-2 px-3 rounded-lg text-xs font-semibold flex items-center justify-center gap-2 transition-all duration-200 border",
+            "w-full py-2 px-3 rounded-lg text-xs font-semibold flex items-center justify-center gap-2 transition-all duration-200",
             ready
-              ? "bg-[#181818] hover:bg-neon-red/10 border-white/[0.08] hover:border-neon-red/30 text-white hover:text-neon-red"
+              ? "bg-[#1c1c1c] hover:bg-neon-red/10 text-white hover:text-neon-red"
               : starting
-              ? "bg-[#141414] border-white/[0.05] text-[#555] cursor-not-allowed"
-              : "bg-brand-500/10 hover:bg-brand-500/20 border-brand-500/25 hover:border-brand-500/40 text-brand-400"
+              ? "bg-[#141414] text-[#555] cursor-not-allowed"
+              : "bg-brand-500/10 hover:bg-brand-500/20 text-brand-400"
           )}
         >
           {dockerLoading || starting ? (

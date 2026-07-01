@@ -48,7 +48,7 @@ export function useSSE({ onMessage, onError, onOpen, enabled, sessionId }: SSEOp
       "text", "text_end", "tool_start", "tool_end",
       "progress", "write_todos", "tokens", "usage",
       "hitl", "error", "done", "end", "status", "ping",
-      "todos", "message"
+      "todos", "message", "findings_update"
     ] as const;
 
     eventTypes.forEach((type) => {

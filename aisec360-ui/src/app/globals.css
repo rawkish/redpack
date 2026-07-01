@@ -47,19 +47,14 @@ html, body {
 /* ─── Utility layers ──────────────────────────────────────────────── */
 @layer utilities {
   .glass {
-    background: rgba(255,255,255,0.03);
-    backdrop-filter: blur(16px);
-    -webkit-backdrop-filter: blur(16px);
-    border: 1px solid rgba(255,255,255,0.07);
+    background: #161616;
   }
   .glass-card {
-    background: rgba(255,255,255,0.025);
-    border: 1px solid rgba(255,255,255,0.07);
-    border-radius: 10px;
+    background: #161616;
+    border-radius: 8px;
   }
   .glass-card:hover {
-    background: rgba(255,255,255,0.04);
-    border-color: rgba(16,185,129,0.2);
+    background: #1c1c1c;
   }
 
   .text-brand     { color: var(--brand); }

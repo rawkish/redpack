@@ -29,17 +29,33 @@ function FindingCard({ finding, sessionId }: { finding: Finding; sessionId: stri
       layout
       initial={{ opacity: 0, y: 8 }}
       animate={{ opacity: 1, y: 0 }}
-      className="rounded-xl border overflow-hidden bg-[#191919]"
-      style={{ borderColor: cfg.border }}
+      className="rounded-lg overflow-hidden bg-[#141414] border-l-2"
+      style={{ borderLeftColor: cfg.color }}
     >
       <div className="flex items-start gap-3 p-4">
-        {/* Severity badge */}
-        <span
-          className="flex-none text-[10px] font-bold px-2 py-1 rounded-md mt-0.5"
-          style={{ color: cfg.color, background: cfg.bg, border: `1px solid ${cfg.border}` }}
-        >
-          {finding.severity}
-        </span>
+        {/* Badges Column */}
+        <div className="flex flex-col gap-1.5 flex-none items-start mt-0.5">
+          {/* Severity badge */}
+          <span
+            className="text-[10px] font-bold px-2 py-0.5 rounded"
+            style={{ color: cfg.color, background: cfg.bg }}
+          >
+            {finding.severity}
+          </span>
+          {/* Status badge */}
+          <span className={cn(
+            "text-[9px] font-semibold px-1.5 py-0.5 rounded uppercase tracking-wider",
+            finding.status === "confirmed"   ? "text-brand-400 bg-brand-500/10" :
+            finding.status === "theoretical" ? "text-violet-400 bg-violet-500/10" :
+                                               "text-[#777] bg-[#1a1a1a]"
+          )}>
+            {finding.status}
+          </span>
+          {/* Source agent label */}
+          <span className="text-[9px] text-[#444] font-mono uppercase tracking-wider">
+            via {finding.source_agent}
+          </span>
+        </div>
 
         <div className="flex-1 min-w-0">
           <p className="text-sm font-semibold text-white leading-tight">{finding.title}</p>
@@ -48,22 +64,38 @@ function FindingCard({ finding, sessionId }: { finding: Finding; sessionId: stri
               href={finding.url}
               target="_blank"
               rel="noopener noreferrer"
-              className="text-[11px] text-brand-500/70 hover:text-brand-400 mt-0.5 block truncate transition-colors"
+              className="text-[11px] text-brand-500/70 hover:text-brand-400 mt-0.5 block truncate transition-colors font-mono"
             >
-              {finding.url}
+              {finding.method ? `${finding.method.toUpperCase()} ` : ""}{finding.url}
             </a>
           )}
+
+          {/* Metadata Row */}
+          <div className="flex flex-wrap items-center gap-3 mt-1.5 text-[10px] text-[#555]">
+            {finding.cvss_estimated !== undefined && (
+              <span>CVSS: <span className="text-white/[0.6]">{finding.cvss_estimated.toFixed(1)}</span></span>
+            )}
+            {finding.parameter && (
+              <span>Param: <span className="text-white/[0.6] font-mono">{finding.parameter}</span></span>
+            )}
+            {finding.discovered_at && (
+              <span>Discovered: <span className="text-white/[0.6]">{new Date(finding.discovered_at).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" })}</span></span>
+            )}
+          </div>
+
           {finding.description && (
             <AnimatePresence>
               {expanded && (
-                <motion.p
-                  initial={{ height: 0, opacity: 0 }}
-                  animate={{ height: "auto", opacity: 1 }}
-                  exit={{ height: 0, opacity: 0 }}
-                  className="text-xs text-[#777] mt-2 leading-relaxed overflow-hidden"
-                >
-                  {finding.description}
-                </motion.p>
+                <div className="mt-3 space-y-2">
+                  <p className="text-xs text-[#777] leading-relaxed">
+                    {finding.description}
+                  </p>
+                  {finding.evidence && (
+                    <div className="p-2.5 rounded bg-black/40 font-mono text-[10px] text-brand-300/80 border border-white/[0.03] overflow-x-auto whitespace-pre no-scrollbar">
+                      {finding.evidence}
+                    </div>
+                  )}
+                </div>
               )}
             </AnimatePresence>
           )}
@@ -79,8 +111,20 @@ function FindingCard({ finding, sessionId }: { finding: Finding; sessionId: stri
               href={`/api/sessions/${sessionId}/file?path=${encodeURIComponent(finding.filePath)}`}
               target="_blank"
               className="p-1.5 rounded-lg text-[#555] hover:text-white hover:bg-white/[0.06] transition-all"
+              title="View Source File"
             >
               <FileText className="w-3.5 h-3.5" />
+            </a>
+          )}
+          {finding.poc_path && (
+            <a
+              href={`/api/sessions/${sessionId}/file?path=${encodeURIComponent(finding.poc_path)}`}
+              target="_blank"
+              className="p-1.5 rounded-lg text-[#555] hover:text-white hover:bg-white/[0.06] transition-all flex items-center gap-0.5"
+              title="View POC Script/Output"
+            >
+              <FileText className="w-3.5 h-3.5 text-brand-400" />
+              <span className="text-[9px] hidden md:inline">POC</span>
             </a>
           )}
           {finding.description && (
@@ -225,23 +269,19 @@ export function ScanDetailPanel({
               }
             </h2>
             <p className="text-xs text-[#555] mt-0.5">
-              WEB Scan • Started{" "}
-              {session.created_at
-                ? new Date(session.created_at).toLocaleString("en-GB", { day:"numeric",month:"numeric",year:"numeric",hour:"2-digit",minute:"2-digit",second:"2-digit",hour12:false })
-                : "—"
-              }
+              WEB Scan
             </p>
           </div>
 
           {/* Status + actions */}
-          <div className="flex items-center gap-2 flex-none">
+          <div className="flex items-center gap-1.5 flex-none">
             <span className={cn(
-              "text-xs font-bold px-3 py-1 rounded-full border",
+              "text-xs font-bold px-2 py-0.5 rounded-md",
               isDone
-                ? "text-brand-400 bg-brand-500/10 border-brand-500/30"
+                ? "text-brand-400 bg-brand-500/10"
                 : isRunning
-                ? "text-neon-amber bg-neon-amber/10 border-neon-amber/30"
-                : "text-neon-red bg-neon-red/10 border-neon-red/30"
+                ? "text-neon-amber bg-neon-amber/10"
+                : "text-neon-red bg-neon-red/10"
             )}>
               {isDone ? "Completed" : isRunning ? "Running…" : session.status}
             </span>
@@ -250,14 +290,15 @@ export function ScanDetailPanel({
             </button>
             <button
               onClick={onDownloadReport}
-              className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold text-white border border-white/[0.1] hover:bg-white/[0.06] transition-all"
+              className="p-1.5 rounded-lg text-[#555] hover:text-white hover:bg-white/[0.06] transition-all"
+              title="Download Report"
             >
               <Download className="w-3.5 h-3.5" />
-              Report
             </button>
             <button
               onClick={onDelete}
               className="p-1.5 rounded-lg text-[#555] hover:text-neon-red hover:bg-neon-red/10 transition-all"
+              title="Delete Scan"
             >
               <Trash2 className="w-3.5 h-3.5" />
             </button>
@@ -279,47 +320,29 @@ export function ScanDetailPanel({
           </div>
         )}
 
-        {/* Telemetry header */}
-        <div className="flex items-center gap-2 mb-3">
-          <span className="text-xs font-semibold text-white">Scan Telemetry</span>
-        </div>
-
-        {/* Telemetry bar */}
-        <div className="flex items-center gap-2 p-3 rounded-xl bg-[#191919] border border-white/[0.06] mb-3">
-          <CheckCircle2 className="w-4 h-4 text-brand-400 flex-none" />
-          <p className="text-xs text-[#aaa]">
-            {isDone
-              ? `Scan completed — ${agents.length} agents used`
-              : isRunning
-              ? "Scan in progress…"
-              : `Scan ${session.status}`
-            }
-          </p>
-        </div>
-
         {/* Stats row */}
         <div className="grid grid-cols-2 gap-2 mb-4">
-          <div className="p-3 rounded-xl bg-[#191919] border border-white/[0.06] text-center">
+          <div className="p-3 rounded-lg bg-[#141414] text-center">
             <p className="text-xl font-bold text-white">{agents.length || "—"}</p>
             <p className="text-[11px] text-[#555] mt-0.5">Agents</p>
           </div>
-          <div className="p-3 rounded-xl bg-[#191919] border border-white/[0.06] text-center">
+          <div className="p-3 rounded-lg bg-[#141414] text-center">
             <p className="text-xl font-bold text-neon-amber">{findings.length || "—"}</p>
             <p className="text-[11px] text-[#555] mt-0.5">Findings</p>
           </div>
         </div>
 
         {/* Tabs */}
-        <div className="flex gap-1">
+        <div className="flex gap-4 border-b border-white/[0.06] -mx-6 px-6 -mb-4">
           {TABS.map((t) => (
             <button
               key={t.id}
               onClick={() => setTab(t.id)}
               className={cn(
-                "px-3 py-1.5 rounded-lg text-xs font-medium transition-all",
+                "py-2 text-xs font-medium transition-all border-b-2 relative",
                 activeTab === t.id
-                  ? "bg-brand-500/10 text-brand-400 border border-brand-500/25"
-                  : "text-[#555] hover:text-[#888] border border-transparent"
+                  ? "border-brand-500 text-brand-400 font-semibold"
+                  : "border-transparent text-[#555] hover:text-[#888]"
               )}
             >
               {t.label}
@@ -347,7 +370,7 @@ export function ScanDetailPanel({
                       Agents (click for details)
                     </span>
                   </div>
-                  <div className="rounded-xl border border-white/[0.07] overflow-hidden bg-[#191919]">
+                  <div className="rounded-lg overflow-hidden bg-[#141414]">
                     {agents.map((a) => <AgentCard key={a.name} agent={a} />)}
                   </div>
                 </div>

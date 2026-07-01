@@ -179,7 +179,15 @@ export interface Finding {
   id: string;
   title: string;
   severity: "Critical" | "High" | "Medium" | "Low" | "Info";
+  status: "unconfirmed" | "confirmed" | "theoretical";
+  source_agent: "scanner" | "exploit" | "reporter";
   url?: string;
+  parameter?: string;
+  method?: string;
   description?: string;
+  evidence?: string;
+  poc_path?: string;
+  cvss_estimated?: number;
+  discovered_at?: string;
   filePath?: string;
 }
